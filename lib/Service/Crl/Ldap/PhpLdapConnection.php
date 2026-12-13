@@ -23,11 +23,23 @@ class PhpLdapConnection implements ILdapConnection {
 		if (!function_exists('ldap_connect')) {
 			throw new \RuntimeException('PHP ldap extension is not loaded');
 		}
-		$conn = @ldap_connect("{$host}:{$port}");
+		$conn = @ldap_connect(self::buildUri($host, $port));
 		if (!$conn) {
 			throw new \RuntimeException(sprintf('ldap_connect failed for %s:%d', $host, $port));
 		}
 		return $conn;
+	}
+
+	/**
+	 * Build a single ldap:// URI. A bare "host:port" string is not a valid
+	 * argument on recent PHP versions (ldap_connect() returns false), and the
+	 * two-argument form is deprecated since PHP 8.3.
+	 */
+	public static function buildUri(string $host, int $port): string {
+		if (str_contains($host, ':') && !str_starts_with($host, '[')) {
+			$host = '[' . $host . ']';
+		}
+		return sprintf('ldap://%s:%d', $host, $port);
 	}
 
 	/** @psalm-suppress UndefinedConstant */
